@@ -1,0 +1,80 @@
+@startuml
+note "Getters and setters omitted" as N
+
+abstract class Product {
+  - id : Long
+  - name : String
+  - price : double
+  + {abstract} getSummary() : String
+}
+class DigitalProduct {
+  - discountedPrice : double
+  - downloadUrl : String
+  - fileSizeMB : double
+  + getSummary() : String
+  + applyDiscount(rate : double) : void
+}
+class PhysicalProduct {
+  - discountedPrice : double
+  - weightKg : double
+  - dimensions : String
+  + getSummary() : String
+  + applyDiscount(rate : double) : void
+}
+interface Discountable <<interface>> {
+  + applyDiscount(rate : double) : void
+  + getDiscountedPrice() : double
+}
+class ProductController <<RestController>> {
+  - productService : ProductService
+  + getAllProducts() : List<Product>
+  + getProductById(id : Long) : Product
+  + addProduct(product : DigitalProduct) : Product
+  + addDigitalProduct(product : DigitalProduct) : Product
+  + deleteProduct(id : Long) : void
+  + search(name : String) : List<Product>
+  + getSummaries() : List<String>
+}
+class ProductService <<Service>> {
+  - repository : ProductRepository
+  + getAllProducts() : List<Product>
+  + getProductById(id : Long) : Product
+  + addProduct(product : Product) : Product
+  + deleteProduct(id : Long) : void
+  + findByName(name : String) : List<Product>
+  + getAllSummaries() : List<String>
+}
+interface ProductRepository <<interface>> {
+  + findAll() : List<Product>
+  + findById(id : Long) : Optional<Product>
+  + save(product : Product) : Product
+  + delete(id : Long) : void
+}
+class InMemoryProductRepository <<Repository>> {
+  - store : Map<Long, Product>
+  - nextId : Long
+}
+class GlobalExceptionHandler <<ControllerAdvice>> {
+  + handleNotFound(ex : ProductNotFoundException) : ResponseEntity<ErrorResponse>
+}
+class ErrorResponse {
+  - message : String
+  - status : int
+  - timestamp : LocalDateTime
+}
+class ProductNotFoundException
+class RuntimeException
+
+Product <|-- DigitalProduct
+Product <|-- PhysicalProduct
+Discountable <|.. DigitalProduct
+Discountable <|.. PhysicalProduct
+ProductRepository <|.. InMemoryProductRepository
+RuntimeException <|-- ProductNotFoundException
+ProductController --> ProductService
+ProductService --> ProductRepository
+InMemoryProductRepository --> "*" Product
+ProductService ..> ProductNotFoundException : throws
+GlobalExceptionHandler ..> ProductNotFoundException : handles
+GlobalExceptionHandler ..> ErrorResponse : creates
+@enduml
